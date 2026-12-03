@@ -48,6 +48,13 @@ run-ide.bat "C:\path\to\PhpStorm"
 run-ide.bat download
 ```
 
+And `build.bat` builds the archive the same way:
+
+```bat
+build.bat
+build.bat 4.2.5
+```
+
 ### Resources
 
 - [Documentation](https://github.com/phplrt/phplrt/blob/4.x/README.md)
