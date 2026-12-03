@@ -1,6 +1,6 @@
 <idea-plugin>
     <id>org.phplrt.intellij</id>
-    <name>Phplrt</name>
+    <name>phplrt4 (PHP Language Recognition Tool)</name>
     <vendor url="https://phplrt.org">phplrt</vendor>
 
     <description><![CDATA[
