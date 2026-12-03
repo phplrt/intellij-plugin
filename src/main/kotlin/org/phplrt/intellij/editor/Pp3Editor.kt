@@ -1,0 +1,75 @@
+package org.phplrt.intellij.editor
+
+import com.intellij.codeInsight.editorActions.SimpleTokenSetQuoteHandler
+import com.intellij.lang.BracePair
+import com.intellij.lang.Commenter
+import com.intellij.lang.PairedBraceMatcher
+import com.intellij.lang.cacheBuilder.DefaultWordsScanner
+import com.intellij.lang.cacheBuilder.WordsScanner
+import com.intellij.lang.findUsages.FindUsagesProvider
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
+import com.intellij.psi.tree.IElementType
+import com.intellij.psi.tree.TokenSet
+import org.phplrt.intellij.lexer.Pp3Lexer
+import org.phplrt.intellij.psi.Pp3NamedDeclaration
+import org.phplrt.intellij.psi.Pp3Types
+
+class Pp3Commenter : Commenter {
+    override fun getLineCommentPrefix(): String = "// "
+
+    override fun getBlockCommentPrefix(): String = "/*"
+
+    override fun getBlockCommentSuffix(): String = "*/"
+
+    override fun getCommentedBlockCommentPrefix(): String? = null
+
+    override fun getCommentedBlockCommentSuffix(): String? = null
+}
+
+class Pp3BraceMatcher : PairedBraceMatcher {
+    override fun getPairs(): Array<BracePair> = PAIRS
+
+    override fun isPairedBracesAllowedBeforeType(lbraceType: IElementType, contextType: IElementType?): Boolean = true
+
+    override fun getCodeConstructStart(file: PsiFile, openingBraceOffset: Int): Int = openingBraceOffset
+
+    private companion object {
+        val PAIRS = arrayOf(
+            BracePair(Pp3Types.LPAREN, Pp3Types.RPAREN, false),
+            BracePair(Pp3Types.LBRACE, Pp3Types.RBRACE, false),
+            BracePair(Pp3Types.LT, Pp3Types.GT, false),
+            BracePair(Pp3Types.ACTION_LPAREN, Pp3Types.ACTION_RPAREN, false),
+        )
+    }
+}
+
+class Pp3QuoteHandler : SimpleTokenSetQuoteHandler(Pp3Types.STRING)
+
+class Pp3FindUsagesProvider : FindUsagesProvider {
+    // Note: A fragment is referred to from inside an expression, so the
+    //       expressions are scanned as code rather than as literals.
+    override fun getWordsScanner(): WordsScanner = DefaultWordsScanner(
+        Pp3Lexer(),
+        TokenSet.create(
+            Pp3Types.IDENTIFIER,
+            Pp3Types.DECL_NAME,
+            Pp3Types.STATE_NAME,
+            Pp3Types.ACTION_ARGUMENT,
+            Pp3Types.PRAGMA_VALUE,
+            Pp3Types.PATTERN,
+        ),
+        Pp3Types.COMMENTS,
+        TokenSet.create(Pp3Types.STRING, Pp3Types.REGEX),
+    )
+
+    override fun canFindUsagesFor(element: PsiElement): Boolean = element is Pp3NamedDeclaration
+
+    override fun getHelpId(element: PsiElement): String? = null
+
+    override fun getType(element: PsiElement): String = (element as? Pp3NamedDeclaration)?.kind ?: ""
+
+    override fun getDescriptiveName(element: PsiElement): String = (element as? Pp3NamedDeclaration)?.name ?: ""
+
+    override fun getNodeText(element: PsiElement, useFullName: Boolean): String = getDescriptiveName(element)
+}

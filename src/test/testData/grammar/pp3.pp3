@@ -1,0 +1,20 @@
+/**
+ * -----------------------------------------------------------------------------
+ *  The PP3 Grammar Format, Written In PP3
+ * -----------------------------------------------------------------------------
+ *
+ *  Run "composer dev:syntax" after changing anything here: the parser is
+ *  generated into "src/Syntax/PP3/PP3Parser.php" and is committed along with
+ *  this file.
+ */
+
+%include pp3/lexemes        // The tokens this format reads
+%include pp3/directives     // %pragma, %include
+%include pp3/declarations   // %token, %lexer, a rule of the parser
+%include pp3/reducers       // -> { ... }
+%include pp3/statements     // What a rule recognizes
+%include pp3/quantifiers    // How many times a statement repeats
+
+%pragma root Grammar
+
+Grammar : Declaration()* ;

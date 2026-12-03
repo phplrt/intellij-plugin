@@ -1,0 +1,62 @@
+<idea-plugin>
+    <id>org.phplrt.intellij</id>
+    <name>Phplrt</name>
+    <vendor url="https://phplrt.org">phplrt</vendor>
+
+    <description><![CDATA[
+        Support of the <a href="https://phplrt.org/docs/basics/grammar">PP3 grammars</a>
+        of the <a href="https://phplrt.org">phplrt</a> parser toolkit.
+        <ul>
+            <li>Syntax highlighting of <code>.pp3</code> files, with a color scheme page of its own</li>
+            <li>Completion of directives, tokens, fragments, rules, lexer states, channels, settings and included files</li>
+            <li>Navigation to the declaration of a token, a fragment, a rule, a state and an included file</li>
+            <li>Find Usages and Rename of tokens, fragments and rules</li>
+            <li>PHP inside the reducers, where <code>$this</code>, <code>self</code> and <code>static</code> are the parsers of the project</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends optional="true" config-file="phplrt-php.xml">com.jetbrains.php</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType name="PP3"
+                  language="PP3"
+                  extensions="pp3"
+                  fieldName="INSTANCE"
+                  implementationClass="org.phplrt.intellij.Pp3FileType"/>
+
+        <lang.parserDefinition language="PP3"
+                               implementationClass="org.phplrt.intellij.parser.Pp3ParserDefinition"/>
+
+        <lang.syntaxHighlighterFactory language="PP3"
+                                       implementationClass="org.phplrt.intellij.highlighting.Pp3SyntaxHighlighterFactory"/>
+        <annotator language="PP3"
+                   implementationClass="org.phplrt.intellij.highlighting.Pp3Annotator"/>
+        <colorSettingsPage implementation="org.phplrt.intellij.highlighting.Pp3ColorSettingsPage"/>
+
+        <completion.contributor language="PP3"
+                                implementationClass="org.phplrt.intellij.completion.Pp3CompletionContributor"/>
+        <typedHandler implementation="org.phplrt.intellij.completion.Pp3TypedHandler"/>
+
+        <lang.findUsagesProvider language="PP3"
+                                 implementationClass="org.phplrt.intellij.editor.Pp3FindUsagesProvider"/>
+        <lang.commenter language="PP3"
+                        implementationClass="org.phplrt.intellij.editor.Pp3Commenter"/>
+        <lang.braceMatcher language="PP3"
+                           implementationClass="org.phplrt.intellij.editor.Pp3BraceMatcher"/>
+        <lang.quoteHandler language="PP3"
+                           implementationClass="org.phplrt.intellij.editor.Pp3QuoteHandler"/>
+        <enterHandlerDelegate implementation="org.phplrt.intellij.editor.Pp3EnterHandler"
+                              order="first"/>
+
+        <langCodeStyleSettingsProvider implementation="org.phplrt.intellij.editor.Pp3LanguageCodeStyleSettingsProvider"/>
+        <codeStyleSettingsProvider implementation="org.phplrt.intellij.editor.Pp3CodeStyleSettingsProvider"/>
+
+        <editorActionHandler action="EditorTab"
+                             implementationClass="org.phplrt.intellij.editor.Pp3CodeTabHandler"/>
+        <editorActionHandler action="EditorIndentSelection"
+                             implementationClass="org.phplrt.intellij.editor.Pp3CodeIndentSelectionHandler"/>
+        <editorActionHandler action="EditorUnindentSelection"
+                             implementationClass="org.phplrt.intellij.editor.Pp3CodeUnindentHandler"/>
+    </extensions>
+</idea-plugin>

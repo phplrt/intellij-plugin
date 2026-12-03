@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.pp3 eol=lf linguist-language=EBNF
+
+# The wrapper of Gradle
+*.bat text eol=crlf
+*.jar binary

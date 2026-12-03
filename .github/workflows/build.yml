@@ -1,0 +1,74 @@
+name: build
+
+on:
+  push:
+    branches:
+      - '*'
+    tags:
+      - '*'
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Plugin
+    runs-on: ubuntu-latest
+    permissions:
+      # A release is what the archive of a tag is attached to
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # The wrapper is committed from Windows, which keeps no executable bit
+      - name: Make Wrapper Executable
+        run: chmod +x gradlew
+
+      # A tag is the version of the plugin it is built of
+      - name: Detect Version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: echo "ORG_GRADLE_PROJECT_pluginVersion=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Run Tests
+        run: ./gradlew test
+
+      - name: Upload Test Report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: build/reports/tests
+
+      - name: Verify Plugin
+        run: ./gradlew verifyPluginProjectConfiguration verifyPluginStructure
+
+      - name: Build Plugin
+        run: ./gradlew buildPlugin
+
+      - name: Upload Plugin
+        uses: actions/upload-artifact@v7
+        with:
+          name: phplrt-intellij-plugin
+          path: build/distributions/*.zip
+          if-no-files-found: error
+
+      - name: Attach Plugin To Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+
+          gh release upload "$GITHUB_REF_NAME" build/distributions/*.zip --clobber

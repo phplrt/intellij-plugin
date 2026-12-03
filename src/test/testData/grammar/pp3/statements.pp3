@@ -1,0 +1,349 @@
+/**
+ * -----------------------------------------------------------------------------
+ *  Statements Of The PP3 Format
+ * -----------------------------------------------------------------------------
+ */
+
+/**
+ * One of several things to recognize, like:
+ *  - Number() | Name()
+ */
+Alternation -> {
+    \assert(\is_array($children));
+
+    $statements = [];
+
+    foreach ($children as $statement) {
+        \assert($statement instanceof \Phplrt\Compiler\Node\Statement\Statement);
+
+        $statements[] = $statement;
+    }
+
+    \assert($statements !== [], 'A production recognizes at least one statement');
+
+    if (!isset($statements[1])) {
+        return $statements[0];
+    }
+
+    $last = $statements[\count($statements) - 1];
+
+    return new \Phplrt\Compiler\Node\Statement\Alternation(
+        statements: $statements,
+        offset: $statements[0]->offset,
+        length: \max(0, $last->offset + $last->length - $statements[0]->offset),
+    );
+}
+  : Concatenation() AlternationTail()*
+  ;
+
+AlternationTail : ::T_OR:: Concatenation() ;
+
+/**
+ * Several things to recognize one after another, like:
+ *  - Number() ::T_PLUS:: Number()
+ */
+Concatenation -> {
+    \assert(\is_array($children));
+
+    $statements = [];
+
+    foreach ($children as $statement) {
+        \assert($statement instanceof \Phplrt\Compiler\Node\Statement\Statement);
+
+        $statements[] = $statement;
+    }
+
+    \assert($statements !== [], 'A production recognizes at least one statement');
+
+    if (!isset($statements[1])) {
+        return $statements[0];
+    }
+
+    $last = $statements[\count($statements) - 1];
+
+    return new \Phplrt\Compiler\Node\Statement\Concatenation(
+        statements: $statements,
+        offset: $statements[0]->offset,
+        length: \max(0, $last->offset + $last->length - $statements[0]->offset),
+    );
+}
+  : (Adjacency() | Element())+
+  ;
+
+/**
+ * An "adjacency" sequence, like:
+ * - <T_NAME> ~ ::T_NS_SEPARATOR:: ~ <T_NAME>
+ *
+ * Or its negation, where something must be written in between, like:
+ * - <T_DIGIT> !~ <T_DIGIT>
+ */
+Adjacency -> {
+    if ($children instanceof \Phplrt\Lexer\Token\Token) {
+        return new \Phplrt\Compiler\Node\Statement\Adjacency(
+            offset: $children->offset,
+            length: $children->size,
+        );
+    }
+
+    \assert(\is_array($children));
+
+    $sign = $children[0] ?? null;
+    $tilde = $children[1] ?? null;
+
+    \assert($sign instanceof \Phplrt\Lexer\Token\Token);
+    \assert($tilde instanceof \Phplrt\Lexer\Token\Token);
+
+    return new \Phplrt\Compiler\Node\Statement\Adjacency(
+        isExpected: false,
+        offset: $sign->offset,
+        length: \max(0, $tilde->offset + $tilde->size - $sign->offset),
+    );
+}
+  : <T_EXCLAMATION> <T_TILDE>
+  | <T_TILDE>
+  ;
+
+/**
+ * A statement along with the number of times it may repeat, like:
+ *  - Number()*
+ */
+Suffixed -> {
+    \assert(\is_array($children));
+
+    $statement = $children[0] ?? null;
+    $quantifier = $children[1] ?? null;
+
+    \assert($statement instanceof \Phplrt\Compiler\Node\Statement\Statement);
+
+    if (!$quantifier instanceof \Phplrt\Compiler\Node\Statement\Quantifier) {
+        return $statement;
+    }
+
+    return new \Phplrt\Compiler\Node\Statement\Repetition(
+        statement: $statement,
+        quantifier: $quantifier,
+        offset: $statement->offset,
+        length: \max(0, $quantifier->offset + $quantifier->length - $statement->offset),
+    );
+}
+  : Primary() Quantifier()?
+  ;
+
+Primary
+  : Group()
+  | KeptTokenReference()
+  | SkippedTokenReference()
+  | RuleReference()
+  | Inline()
+  ;
+
+/**
+ * A statement written apart from the ones surrounding it, like:
+ *  - ( Number() | Name() )
+ */
+Group : ::T_PARENTHESIS_OPEN:: Alternation() ::T_PARENTHESIS_CLOSE:: ;
+
+/**
+ * A token whose value is kept in the syntax tree, like:
+ *  - <T_NAME>
+ */
+KeptTokenReference -> {
+    \assert(\is_array($children));
+
+    $name = $children[0] ?? null;
+
+    \assert($name instanceof \Phplrt\Contracts\Lexer\TokenInterface);
+    \assert($name->value !== '', 'The lexer never produces an empty token');
+
+    return new \Phplrt\Compiler\Node\Statement\TokenReference(
+        name: $name->value,
+        isKept: true,
+        offset: $name->offset,
+        length: $name->size,
+    );
+}
+  : ::T_ANGLE_OPEN:: <T_NAME> ::T_ANGLE_CLOSE::
+  ;
+
+/**
+ * A token that is read and thrown away, like:
+ *  - ::T_COMMA::
+ */
+SkippedTokenReference -> {
+    \assert(\is_array($children));
+
+    $name = $children[0] ?? null;
+
+    \assert($name instanceof \Phplrt\Contracts\Lexer\TokenInterface);
+    \assert($name->value !== '', 'The lexer never produces an empty token');
+
+    return new \Phplrt\Compiler\Node\Statement\TokenReference(
+        name: $name->value,
+        isKept: false,
+        offset: $name->offset,
+        length: $name->size,
+    );
+}
+  : ::T_DOUBLE_COLON:: <T_NAME> ::T_DOUBLE_COLON::
+  ;
+
+/**
+ * Another rule to recognize, like:
+ *  - Number()
+ */
+RuleReference -> {
+    \assert(\is_array($children));
+
+    $name = $children[0] ?? null;
+
+    \assert($name instanceof \Phplrt\Contracts\Lexer\TokenInterface);
+    \assert($name->value !== '', 'The lexer never produces an empty token');
+
+    return new \Phplrt\Compiler\Node\Statement\RuleReference(
+        name: $name->value,
+        offset: $name->offset,
+        length: $name->size,
+    );
+}
+  : <T_NAME> ::T_PARENTHESIS_OPEN:: ::T_PARENTHESIS_CLOSE::
+  ;
+
+/**
+ * A single thing a sequence is written of, like:
+ *  - &<T_ELSE>
+ *  - Number()* @error("a number is expected")
+ */
+Element -> {
+    \assert(\is_array($children));
+
+    $annotations = [];
+
+    // What is said about the statement is written after it, so it is read off
+    // the back until the statement itself is reached
+    while (($annotation = $children[\count($children) - 1] ?? null) instanceof \Phplrt\Compiler\Node\Annotation) {
+        \array_unshift($annotations, $annotation);
+
+        \array_pop($children);
+    }
+
+    $sign = $children[0] ?? null;
+    $statement = $children[1] ?? null;
+
+    if ($statement === null) {
+        \assert($sign instanceof \Phplrt\Compiler\Node\Statement\Statement);
+
+        $statement = $sign;
+    } else {
+        \assert($sign instanceof \Phplrt\Contracts\Lexer\TokenInterface);
+        \assert($statement instanceof \Phplrt\Compiler\Node\Statement\Statement);
+
+        $statement = new \Phplrt\Compiler\Node\Statement\Predicate(
+            statement: $statement,
+            isExpected: $sign->value === '&',
+            offset: $sign->offset,
+            length: \max(0, $statement->offset + $statement->length - $sign->offset),
+        );
+    }
+
+    if ($annotations === []) {
+        return $statement;
+    }
+
+    $last = $annotations[\count($annotations) - 1];
+
+    return new \Phplrt\Compiler\Node\Statement\Annotated(
+        statement: $statement,
+        annotations: $annotations,
+        offset: $statement->offset,
+        length: \max(0, $last->offset + $last->length - $statement->offset),
+    );
+}
+  : (<T_AMPERSAND> | <T_EXCLAMATION>)? Suffixed() AnnotationList()?
+  ;
+
+/**
+ * What is said about a rule or about a statement apart from what it
+ * recognizes, like:
+ *  - @error("a closing parenthesis is expected")
+ */
+AnnotationList : Annotation()+ ;
+
+Annotation -> {
+    \assert(\is_array($children));
+
+    $name = \array_shift($children);
+
+    \assert($name instanceof \Phplrt\Lexer\Token\Token);
+
+    // The "@" opening the annotation belongs to the grammar rather than to the
+    // name, so the name is captured apart from it
+    $identifier = $name->captures[0] ?? '';
+
+    \assert($identifier !== '', 'The name is captured by the token the annotation is read as');
+
+    $arguments = [];
+    $last = $name;
+
+    foreach ($children as $argument) {
+        \assert($argument instanceof \Phplrt\Contracts\Lexer\TokenInterface);
+
+        // The quotes surrounding a value belong to the grammar rather than to
+        // the value, and a quote of the value is written escaped for the very
+        // same reason
+        $arguments[] = \str_replace('\\"', '"', \substr($argument->value, 1, -1));
+
+        $last = $argument;
+    }
+
+    return new \Phplrt\Compiler\Node\Annotation(
+        name: $identifier,
+        arguments: $arguments,
+        offset: $name->offset,
+        length: \max(0, $last->offset + $last->size - $name->offset),
+    );
+}
+  : <T_ANNOTATION> ::T_PARENTHESIS_OPEN:: ArgumentList()? ::T_PARENTHESIS_CLOSE::
+  ;
+
+ArgumentList : <T_STRING> ArgumentTail()* ;
+
+ArgumentTail : ::T_COMMA:: <T_STRING> ;
+
+Inline
+  : InlineValue()
+  | InlinePattern()
+  ;
+
+/**
+ * A token declared by the statement reading it, written as the text it
+ * recognizes, like:
+ *  - "+"
+ */
+InlineValue -> {
+    \assert($children instanceof \Phplrt\Lexer\Token\Token);
+
+    return new \Phplrt\Compiler\Node\Statement\InlineValue(
+        value: \str_replace('\\"', '"', \substr($children->value, 1, -1)),
+        offset: $children->offset,
+        length: $children->size,
+    );
+}
+  : <T_STRING>
+  ;
+
+/**
+ * A token declared by the statement reading it, written as the expression
+ * recognizing it, like:
+ *  - /and|or|xor/
+ */
+InlinePattern -> {
+    \assert($children instanceof \Phplrt\Lexer\Token\Token);
+
+    return new \Phplrt\Compiler\Node\Statement\InlinePattern(
+        pattern: \str_replace('\\/', '/', \substr($children->value, 1, -1)),
+        offset: $children->offset,
+        length: $children->size,
+    );
+}
+  : <T_REGEX>
+  ;

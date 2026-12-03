@@ -1,0 +1,22 @@
+<idea-plugin>
+    <!--
+        Everything here asks the PHP plugin about the code of a project, so it
+        is loaded only where that plugin is.
+    -->
+    <extensions defaultExtensionNs="com.intellij">
+        <multiHostInjector implementation="org.phplrt.intellij.php.Pp3PhpInjector"/>
+        <gotoDeclarationHandler implementation="org.phplrt.intellij.php.Pp3ReducerGotoDeclarationHandler"
+                                order="first"/>
+        <vetoRenameCondition implementation="org.phplrt.intellij.php.Pp3ReducerRenameVeto"/>
+
+        <annotator language="PHP"
+                   implementationClass="org.phplrt.intellij.php.Pp3ReducerVariableAnnotator"/>
+        <completion.contributor language="PHP"
+                                order="first"
+                                implementationClass="org.phplrt.intellij.php.Pp3ReducerVariableCompletionContributor"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.jetbrains.php">
+        <typeProvider4 implementation="org.phplrt.intellij.php.Pp3ReducerTypeProvider"/>
+    </extensions>
+</idea-plugin>
