@@ -1,5 +1,5 @@
 <idea-plugin>
-    <id>org.phplrt.intellij</id>
+    <id>org.phplrt.jetbrains-plugin</id>
     <name>phplrt4 (PHP Language Recognition Tool)</name>
     <vendor url="https://phplrt.org">phplrt</vendor>
 
