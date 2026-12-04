@@ -48,3 +48,9 @@ intellijPlatform {
         token = providers.environmentVariable("PUBLISH_TOKEN")
     }
 }
+
+tasks.test {
+    // A build server has no screen, so the tests are run with none anywhere:
+    // what passes on a desktop is to pass there as well
+    systemProperty("java.awt.headless", "true")
+}
