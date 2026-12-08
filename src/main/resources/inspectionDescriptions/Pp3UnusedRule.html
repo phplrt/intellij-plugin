@@ -1,0 +1,14 @@
+<html>
+<body>
+Reports a rule of a grammar nothing refers to: neither another rule, nor
+<code>%pragma root</code>.
+<p>
+    A rule is not reported when it is kept, being written as <code>#Rule</code>,
+    and when it is the one the grammar starts at: the first rule declared,
+    unless <code>%pragma root</code> names another one.
+</p>
+<p>
+    A rule referring to itself alone is reported all the same.
+</p>
+</body>
+</html>

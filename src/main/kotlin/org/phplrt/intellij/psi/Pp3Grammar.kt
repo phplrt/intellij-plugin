@@ -3,6 +3,8 @@ package org.phplrt.intellij.psi
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiManager
+import com.intellij.psi.SyntaxTraverser
+import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.search.FileTypeIndex
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.util.CachedValueProvider
@@ -53,6 +55,77 @@ class Pp3Grammar private constructor(val files: List<Pp3File>) {
         }
 
         result
+    }
+
+    /**
+     * The names of the rules something refers to: another rule, or the
+     * setting of the root. The compiler starts at the rule declared first
+     * unless the grammar names another one, so that one is referred to as
+     * well.
+     *
+     * Note: A rule referring to itself alone is not used by that.
+     */
+    val usedRules: Set<String> by lazy {
+        val result = hashSetOf<String>()
+        var hasRoot = false
+
+        for (file in files) {
+            for (reference in SyntaxTraverser.psiTraverser(file).filter(Pp3RuleReference::class.java)) {
+                val name = reference.identifier?.text ?: continue
+                val owner = PsiTreeUtil.getParentOfType(reference, Pp3RuleDeclaration::class.java)
+
+                if (owner?.name != name) {
+                    result += name
+                }
+            }
+
+            for (pragma in file.declarations<Pp3PragmaDeclaration>()) {
+                if (pragma.settingName == Pp3PragmaDeclaration.ROOT) {
+                    hasRoot = true
+                    pragma.value?.text?.let(result::add)
+                }
+            }
+        }
+
+        if (!hasRoot) {
+            for (root in findReadFirst()) {
+                findFirstRule(root, hashSetOf())?.name?.let(result::add)
+            }
+        }
+
+        result
+    }
+
+    /**
+     * @return the files of the grammar no other file of it includes: the ones
+     *         the code loading the grammar reads first
+     */
+    private fun findReadFirst(): List<Pp3File> {
+        val result = files.filter { file -> files.none { file in it.includedFiles } }
+
+        // Note: The files including each other are read starting at any one.
+        return result.ifEmpty { files.take(1) }
+    }
+
+    /**
+     * A file is read in the order it is written in, and the files it includes
+     * are read where they are included.
+     */
+    private fun findFirstRule(file: Pp3File, visited: MutableSet<Pp3File>): Pp3RuleDeclaration? {
+        if (!visited.add(file)) {
+            return null
+        }
+
+        for (child in file.children) {
+            when (child) {
+                is Pp3RuleDeclaration -> return child
+                is Pp3IncludeDeclaration -> {
+                    child.resolveFile()?.let { findFirstRule(it, visited) }?.let { return it }
+                }
+            }
+        }
+
+        return null
     }
 
     companion object {

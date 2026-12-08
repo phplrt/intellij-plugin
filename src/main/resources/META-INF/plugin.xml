@@ -34,6 +34,14 @@
                    implementationClass="org.phplrt.intellij.highlighting.Pp3Annotator"/>
         <colorSettingsPage implementation="org.phplrt.intellij.highlighting.Pp3ColorSettingsPage"/>
 
+        <localInspection language="PP3"
+                         shortName="Pp3UnusedRule"
+                         displayName="Unused rule"
+                         groupName="Phplrt grammar"
+                         enabledByDefault="true"
+                         level="WARNING"
+                         implementationClass="org.phplrt.intellij.inspections.Pp3UnusedRuleInspection"/>
+
         <completion.contributor language="PP3"
                                 implementationClass="org.phplrt.intellij.completion.Pp3CompletionContributor"/>
         <typedHandler implementation="org.phplrt.intellij.completion.Pp3TypedHandler"/>

@@ -176,6 +176,13 @@ class Pp3RuleDeclaration(node: ASTNode) : Pp3NamedDeclaration(node) {
 
     override val kind: String get() = "rule"
 
+    /**
+     * Whether the rule is written as `#Rule`: an entry point of the grammar,
+     * which is kept whether anything refers to it or not.
+     */
+    val isKept: Boolean
+        get() = node.findChildByType(Pp3Types.HASH) != null
+
     val isTerminated: Boolean
         get() = node.lastChildNode?.elementType === Pp3Types.SEMICOLON
 }
