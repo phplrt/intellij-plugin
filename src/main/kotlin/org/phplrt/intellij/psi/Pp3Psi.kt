@@ -35,6 +35,14 @@ class Pp3File(viewProvider: FileViewProvider) : PsiFileBase(viewProvider, Pp3Lan
         PsiTreeUtil.getChildrenOfTypeAsList(this, T::class.java)
 
     /**
+     * The tokens, the fragments, the rules and the lexers the file declares.
+     */
+    val namedDeclarations: List<Pp3NamedDeclaration>
+        get() = CachedValuesManager.getCachedValue(this) {
+            CachedValueProvider.Result.create(declarations<Pp3NamedDeclaration>(), this)
+        }
+
+    /**
      * The files the grammar includes, the ones that are there to read.
      */
     val includedFiles: List<Pp3File>
@@ -96,6 +104,13 @@ abstract class Pp3NamedDeclaration(node: ASTNode) : ASTWrapperPsiElement(node), 
      */
     abstract val kind: String
 
+    /**
+     * What the declaration is shown with in the lists of the editor.
+     */
+    abstract val icon: Icon
+
+    override fun getIcon(flags: Int): Icon = icon
+
     override fun getNameIdentifier(): PsiElement? = node.findChildByType(nameType)?.psi
 
     override fun getName(): String? = nameIdentifier?.text
@@ -113,7 +128,7 @@ abstract class Pp3NamedDeclaration(node: ASTNode) : ASTWrapperPsiElement(node), 
 
         override fun getLocationString(): String? = containingFile?.name
 
-        override fun getIcon(unused: Boolean): Icon = Pp3Icons.FILE
+        override fun getIcon(unused: Boolean): Icon = icon
     }
 }
 
@@ -150,6 +165,8 @@ abstract class Pp3LexemeDeclaration(node: ASTNode) : Pp3NamedDeclaration(node) {
 class Pp3TokenDeclaration(node: ASTNode) : Pp3LexemeDeclaration(node) {
     override val kind: String get() = "token"
 
+    override val icon: Icon get() = Pp3Icons.TOKEN
+
     val isSkipped: Boolean
         get() = node.firstChildNode?.elementType === Pp3Types.KW_SKIP
 
@@ -169,12 +186,16 @@ class Pp3TokenDeclaration(node: ASTNode) : Pp3LexemeDeclaration(node) {
 
 class Pp3FragmentDeclaration(node: ASTNode) : Pp3LexemeDeclaration(node) {
     override val kind: String get() = "fragment"
+
+    override val icon: Icon get() = Pp3Icons.FRAGMENT
 }
 
 class Pp3RuleDeclaration(node: ASTNode) : Pp3NamedDeclaration(node) {
     override val nameType: IElementType get() = Pp3Types.IDENTIFIER
 
     override val kind: String get() = "rule"
+
+    override val icon: Icon get() = Pp3Icons.RULE
 
     /**
      * Whether the rule is written as `#Rule`: an entry point of the grammar,
@@ -191,6 +212,8 @@ class Pp3LexerDeclaration(node: ASTNode) : Pp3NamedDeclaration(node) {
     override val nameType: IElementType get() = Pp3Types.STATE_NAME
 
     override val kind: String get() = "lexer state"
+
+    override val icon: Icon get() = Pp3Icons.LEXER
 }
 
 class Pp3PragmaDeclaration(node: ASTNode) : ASTWrapperPsiElement(node) {

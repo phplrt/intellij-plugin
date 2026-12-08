@@ -151,21 +151,21 @@ class Pp3CompletionContributor : CompletionContributor() {
             return
         }
 
-        val names = when (PsiTreeUtil.prevVisibleLeaf(previous)?.text) {
-            Pp3TokenAction.STATE -> grammar.states
-            Pp3TokenAction.CHANNEL -> grammar.channels + HIDDEN_CHANNEL
-            else -> emptySet()
+        val (names, icon) = when (PsiTreeUtil.prevVisibleLeaf(previous)?.text) {
+            Pp3TokenAction.STATE -> grammar.states to Pp3Icons.LEXER
+            Pp3TokenAction.CHANNEL -> grammar.channels + HIDDEN_CHANNEL to AllIcons.Nodes.Tag
+            else -> return
         }
 
         for (name in names) {
-            result.addElement(LookupElementBuilder.create(name).withIcon(AllIcons.Nodes.Tag))
+            result.addElement(LookupElementBuilder.create(name).withIcon(icon))
         }
     }
 
     private fun addAnnotations(result: CompletionResultSet) {
         result.addElement(
             LookupElementBuilder.create("@error")
-                .withIcon(AllIcons.Nodes.Annotationtype)
+                .withIcon(Pp3Icons.ANNOTATION)
                 .withTailText("(\"...\")", true)
                 .withTypeText("the message of a failure", true)
                 .withInsertHandler(MESSAGE),
@@ -178,7 +178,7 @@ class Pp3CompletionContributor : CompletionContributor() {
 
             result.addElement(
                 LookupElementBuilder.create(fragment, name)
-                    .withIcon(AllIcons.Nodes.Variable)
+                    .withIcon(Pp3Icons.FRAGMENT)
                     .withTypeText(fragment.pattern, true)
                     .withInsertHandler(closing(")")),
             )
@@ -189,7 +189,7 @@ class Pp3CompletionContributor : CompletionContributor() {
         for ((placeholder, description) in Pp3Patterns.PLACEHOLDERS) {
             result.addElement(
                 LookupElementBuilder.create(placeholder)
-                    .withIcon(AllIcons.Nodes.Parameter)
+                    .withIcon(Pp3Icons.PLACEHOLDER)
                     .withTypeText(description, true)
                     .withInsertHandler(closing("}")),
             )
@@ -205,7 +205,7 @@ class Pp3CompletionContributor : CompletionContributor() {
 
             result.addElement(
                 LookupElementBuilder.create(token, name)
-                    .withIcon(AllIcons.Nodes.Constant)
+                    .withIcon(Pp3Icons.TOKEN)
                     .withTailText(token.state?.let { " ($it)" }, true)
                     .withTypeText(token.pattern, true)
                     .withInsertHandler(handler),
@@ -219,7 +219,7 @@ class Pp3CompletionContributor : CompletionContributor() {
 
             result.addElement(
                 LookupElementBuilder.create(rule, name)
-                    .withIcon(AllIcons.Nodes.Method)
+                    .withIcon(Pp3Icons.RULE)
                     .withTailText(if (hasParentheses) "()" else null, true)
                     .withTypeText(rule.containingFile?.name, true)
                     .withInsertHandler(if (hasParentheses) closing("()") else null),

@@ -46,6 +46,7 @@
                                 implementationClass="org.phplrt.intellij.completion.Pp3CompletionContributor"/>
         <typedHandler implementation="org.phplrt.intellij.completion.Pp3TypedHandler"/>
 
+        <gotoSymbolContributor implementation="org.phplrt.intellij.navigation.Pp3SymbolContributor"/>
         <lang.findUsagesProvider language="PP3"
                                  implementationClass="org.phplrt.intellij.editor.Pp3FindUsagesProvider"/>
         <lang.commenter language="PP3"
