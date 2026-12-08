@@ -19,6 +19,12 @@ This is a phplrt plugin for the IntelliJ-based IDEs
   method of the parser, so `$this`, `self` and `static` are the parsers written
   in the project - the classes implementing `ParserInterface`.
 
+| | |
+|-|-|
+| ![](https://plugins.jetbrains.com/files/36786/screenshot_de81cf3f-9608-4f8c-b121-b8b43abbec30) | ![](https://plugins.jetbrains.com/files/36786/screenshot_1c5eb0a2-235c-4bab-a01f-0880203ee913) |
+| ![](https://plugins.jetbrains.com/files/36786/screenshot_4aa55a54-ae0a-4468-a0f9-805b26e2af84) | ![](https://plugins.jetbrains.com/files/36786/screenshot_ff656fcd-699f-4546-bc52-7b9fa4316142) |
+| ![](https://plugins.jetbrains.com/files/36786/screenshot_a77c1386-8891-43ee-9755-e80af5a182f6) | ![](https://plugins.jetbrains.com/files/36786/screenshot_e82359b7-dec1-4726-9f18-156a84400446) |
+
 ### Building
 
 A JDK is all it takes, the rest is downloaded by the wrapper of Gradle:
