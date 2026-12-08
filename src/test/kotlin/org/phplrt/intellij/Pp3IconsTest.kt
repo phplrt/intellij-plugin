@@ -41,6 +41,11 @@ class Pp3IconsTest : BasePlatformTestCase() {
 
         assertNotNull(findColor(draw("/icons/reducerVariable.svg", 16)))
         assertNotNull(findColor(draw("/icons/reducerVariable_dark.svg", 16)))
+
+        for (name in listOf("token", "fragment", "rule", "lexer", "annotation", "placeholder")) {
+            assertNotNull(findColor(draw("/icons/$name.svg", 16)))
+            assertNotNull(findColor(draw("/icons/${name}_dark.svg", 16)))
+        }
     }
 
     fun testPluginLogoIsDrawn() {
