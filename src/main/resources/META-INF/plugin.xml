@@ -15,6 +15,16 @@
         </ul>
     ]]></description>
 
+    <change-notes><![CDATA[
+        <ul>
+            <li>A new rule, token, fragment and other icons</li>
+            <li>Added "Go to Symbol" support (<code>Ctrl+Alt+Shift+N</code>)</li>
+            <li>Added "Unused declaration" inspection</li>
+            <li>Added comments autocomplete and foldings</li>
+            <li>And other minor fixes and improvements</li>
+        </ul>
+    ]]></change-notes>
+
     <depends>com.intellij.modules.platform</depends>
     <depends optional="true" config-file="phplrt-php.xml">com.jetbrains.php</depends>
 
