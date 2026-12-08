@@ -129,6 +129,9 @@ class Pp3LexerTest {
             listOf("DOC_COMMENT:/** doc */", "BLOCK_COMMENT:/* block */", "BLOCK_COMMENT:/**/", "LINE_COMMENT:// line"),
             lex("/** doc */ /* block */ /**/ // line"),
         )
+        // The comment not closed yet is the one being written
+        assertEquals(listOf("DOC_COMMENT:/**"), lex("/**"))
+        assertEquals(listOf("DOC_COMMENT:/**\nRule"), lex("/**\nRule"))
     }
 
     @Test

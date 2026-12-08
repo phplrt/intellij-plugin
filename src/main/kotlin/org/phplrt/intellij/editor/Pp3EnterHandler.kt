@@ -3,15 +3,18 @@ package org.phplrt.intellij.editor
 import com.intellij.codeInsight.editorActions.enter.EnterHandlerDelegate.Result
 import com.intellij.codeInsight.editorActions.enter.EnterHandlerDelegateAdapter
 import com.intellij.openapi.actionSystem.DataContext
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.ScrollType
 import com.intellij.openapi.editor.actionSystem.EditorActionHandler
 import com.intellij.openapi.util.Ref
+import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
 import com.intellij.psi.impl.source.tree.injected.InjectedLanguageEditorUtil
 import org.phplrt.intellij.lexer.Pp3Lexer
 import org.phplrt.intellij.psi.Pp3File
+import org.phplrt.intellij.psi.Pp3Types
 
 /**
  * Indents the line started past an opening bracket of the code of a reducer:
@@ -92,5 +95,71 @@ class Pp3EnterHandler : EnterHandlerDelegateAdapter() {
 
     private companion object {
         val BRACKETS = mapOf('{' to '}', '(' to ')', '[' to ']')
+    }
+}
+
+
+/**
+ * Puts the asterisk of a line started in a documentation comment under the
+ * one the comment is opened with, along with the asterisk of the line closing
+ * it, when that is the next one.
+ *
+ * The editor starts such a line with an asterisk on its own, but leaves the
+ * indent of it to a formatter, which a grammar has none of.
+ */
+class Pp3DocCommentEnterHandler : EnterHandlerDelegateAdapter() {
+    override fun postProcessEnter(file: PsiFile, editor: Editor, dataContext: DataContext): Result {
+        if (file !is Pp3File) {
+            return Result.Continue
+        }
+
+        val document = editor.document
+
+        PsiDocumentManager.getInstance(file.project).commitDocument(document)
+
+        val offset = editor.caretModel.offset
+        val comment = file.findElementAt(offset) as? PsiComment
+
+        if (comment == null || comment.tokenType !== Pp3Types.DOC_COMMENT || offset == comment.textRange.startOffset) {
+            return Result.Continue
+        }
+
+        val start = comment.textRange.startOffset
+        val column = start - document.getLineStartOffset(document.getLineNumber(start))
+        val indent = " ".repeat(column + 1)
+        val line = document.getLineNumber(offset)
+
+        // Note: The line after is aligned first, so the offset of the caret
+        //       is not moved by it.
+        if (line + 1 < document.lineCount && document.getLineStartOffset(line + 1) < comment.textRange.endOffset) {
+            align(document, line + 1, indent, "*/")
+        }
+
+        val shift = align(document, line, indent, "*")
+
+        editor.caretModel.moveToOffset(offset + shift)
+
+        return Result.Continue
+    }
+
+    /**
+     * @return how many characters the line has grown by
+     */
+    private fun align(document: Document, line: Int, indent: String, prefix: String): Int {
+        val text = document.charsSequence
+        val lineStart = document.getLineStartOffset(line)
+        var indentEnd = lineStart
+
+        while (indentEnd < text.length && Pp3Lexer.isHorizontalSpace(text[indentEnd])) {
+            ++indentEnd
+        }
+
+        if (!text.startsWith(prefix, indentEnd)) {
+            return 0
+        }
+
+        document.replaceString(lineStart, indentEnd, indent)
+
+        return indent.length - (indentEnd - lineStart)
     }
 }

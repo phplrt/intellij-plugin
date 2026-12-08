@@ -42,10 +42,13 @@
                                  implementationClass="org.phplrt.intellij.editor.Pp3FindUsagesProvider"/>
         <lang.commenter language="PP3"
                         implementationClass="org.phplrt.intellij.editor.Pp3Commenter"/>
+        <lang.foldingBuilder language="PP3"
+                             implementationClass="org.phplrt.intellij.editor.Pp3FoldingBuilder"/>
         <lang.braceMatcher language="PP3"
                            implementationClass="org.phplrt.intellij.editor.Pp3BraceMatcher"/>
         <lang.quoteHandler language="PP3"
                            implementationClass="org.phplrt.intellij.editor.Pp3QuoteHandler"/>
+        <enterHandlerDelegate implementation="org.phplrt.intellij.editor.Pp3DocCommentEnterHandler"/>
         <enterHandlerDelegate implementation="org.phplrt.intellij.editor.Pp3EnterHandler"
                               order="first"/>
 

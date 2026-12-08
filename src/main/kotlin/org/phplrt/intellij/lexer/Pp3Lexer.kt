@@ -123,7 +123,9 @@ class Pp3Lexer : LexerBase() {
             '*' -> {
                 val close = indexOf("*/", start + 2)
                 val end = if (close < 0) bufferEnd else close + 2
-                val isDoc = at(start + 2) == '*' && end - start > 4
+                // Note: An empty comment is no documentation, while the one
+                //       not closed yet is: it is the one being written.
+                val isDoc = at(start + 2) == '*' && close != start + 2
 
                 return emit(if (isDoc) Pp3Types.DOC_COMMENT else Pp3Types.BLOCK_COMMENT, end, INITIAL)
             }
